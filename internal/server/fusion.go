@@ -195,6 +195,9 @@ func (a *App) handleUploadAPK(w http.ResponseWriter, r *http.Request) {
 		filename = "TVLab-TV.apk"
 	}
 	if ver == "" {
+		ver = extractVersionFromAPK(data)
+	}
+	if ver == "" {
 		ver = extractVersionFromFilename(filename)
 	}
 	if ver == "" {
@@ -329,7 +332,7 @@ func (a *App) handlePullRepoAPK(w http.ResponseWriter, r *http.Request) {
 
 	ver := normalizeReleaseVersion(foundTag, foundName)
 	if ver == "" {
-		ver = "1.0.0"
+		ver = extractVersionFromAPK(data)
 	}
 	if ver == "" {
 		ver = a.version

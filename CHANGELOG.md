@@ -3,6 +3,7 @@
 ## v1.0.5 (2026-12-30)
 
 ### 修复
+- **TVLab Server 管理台**：上传托管 APK 时直接解析包内 `AndroidManifest.xml` 的 `android:versionName`，修复上传不带版本号文件名（如 `TVLab-TV.apk`）时误回退为管理台自身版本导致电视端不触发 OTA 的问题。
 - **TVLab TV 客户端**：修复手动同步时 `/tv/epg.json` 请求失败仍误提示「频道与 EPG 已同步」的问题，改为明确提示「频道已同步，节目单同步失败」。
 
 ### 修改
