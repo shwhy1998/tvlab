@@ -9,4 +9,4 @@
 - `check-package.sh`：核对 FPK 中的可执行文件并在 `dist/` 生成 SHA-256 校验文件。
 - `publish.sh`：旧版独立 FPK 发布辅助脚本（现由根目录 `.github/release.mjs` 与统一工作流托管发版）。
 
-[发布工作流](../.github/workflows/release.yml) 会在 Linux Runner 上读取根目录 `VERSION`，运行 `go test ./...`、交叉编译 x86-64 与 ARM64 二进制并执行启动自检，打包 `TVLab-<VERSION>-fnOS.fpk` 并与 Android TV APK 在 `dev` 产出预发布包，合入 `main` 后零重编转正。只修改 `README.md` 或 `fnos/README.md` 不会触发该工作流。
+[发布工作流](../.github/workflows/release.yml) 采用双轨独立发版与各轨留新机制：飞牛管理台读取根目录 `VERSION` 产出 `vX.Y.Z`（`Latest`，仅 `TVLab-<VERSION>-fnOS.fpk`），Android TV 客户端读取 `tvplayer/VERSION` 产出 `tv-vX.Y.Z`（仅 `TVLab-TV.apk`）。在 `dev` 按变更轨道分别构建并发布预发布包，合入 `main` 后零重编转正并自动清理同轨旧 Release 与 tag，各轨仅保留最新 1 个正式版。只修改 `README.md` 或 `fnos/README.md` 不会触发该工作流。

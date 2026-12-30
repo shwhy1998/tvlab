@@ -44,25 +44,33 @@ jobs:
   plan:
     runs-on: ubuntu-24.04
     outputs:
-      version: ${{ steps.check.outputs.version }}
-      publish: ${{ steps.check.outputs.publish }}
+      fnos_version: ${{ steps.check.outputs.fnos_version }}
+      fnos_build: ${{ steps.check.outputs.fnos_build }}
+      fnos_publish: ${{ steps.check.outputs.fnos_publish }}
+      fnos_promote: ${{ steps.check.outputs.fnos_promote }}
+      tv_version: ${{ steps.check.outputs.tv_version }}
+      tv_build: ${{ steps.check.outputs.tv_build }}
+      tv_publish: ${{ steps.check.outputs.tv_publish }}
+      tv_promote: ${{ steps.check.outputs.tv_promote }}
     steps:
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - run: node --test .github/release.test.mjs
-      - name: Validate version and select build mode
+      - name: Validate versions and select track modes
         id: check
         env:
           GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
         run: node .github/release.mjs plan
 
   build-fnos:
     needs: plan
-    if: github.ref != 'refs/heads/main'
+    if: github.ref != 'refs/heads/main' && needs.plan.outputs.fnos_build == 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -75,7 +83,7 @@ jobs:
         with:
           node-version: '22'
       - name: Set release version
-        run: echo "VERSION=$(tr -d '\r\n ' < VERSION)" >> "$GITHUB_ENV"
+        run: echo "VERSION=${{ needs.plan.outputs.fnos_version }}" >> "$GITHUB_ENV"
       - name: Run Go unit and integration tests
         run: go test -v ./...
       - name: Cross-compile Linux x86_64 and aarch64 binaries
@@ -102,14 +110,14 @@ jobs:
         with:
           name: tvlab-fnos-fpk
           path: |
-            dist/TVLab-${{ needs.plan.outputs.version }}-fnOS.fpk
-            dist/TVLab-${{ needs.plan.outputs.version }}-fnOS.fpk.sha256
+            dist/TVLab-${{ needs.plan.outputs.fnos_version }}-fnOS.fpk
+            dist/TVLab-${{ needs.plan.outputs.fnos_version }}-fnOS.fpk.sha256
           if-no-files-found: error
           retention-days: 7
 
   build-tv:
     needs: plan
-    if: github.ref != 'refs/heads/main'
+    if: github.ref != 'refs/heads/main' && needs.plan.outputs.tv_build == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -136,7 +144,7 @@ jobs:
           VC=$((100 + GITHUB_RUN_NUMBER))
           ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleRelease -PciVersionCode="$VC"
       - name: Sign and verify APK
-        if: needs.plan.outputs.publish == 'true'
+        if: needs.plan.outputs.tv_publish == 'true'
         env:
           APK_KEYSTORE: ${{ secrets.APK_KEYSTORE }}
           APK_KEYSTORE_PASSWORD: ${{ secrets.APK_KEYSTORE_PASSWORD }}
@@ -150,21 +158,21 @@ jobs:
           "$signer" sign --ks "$key" --ks-type PKCS12 --ks-key-alias tvlab-tv \
             --ks-pass env:APK_KEYSTORE_PASSWORD --out TVLab-TV.apk "$unsigned"
           "$signer" verify --print-certs TVLab-TV.apk
-          sha256sum TVLab-TV.apk > TVLab-TV.apk.sha256
+          sha256sum TVLab-TV.apk > "TVLab-tv-v${{ needs.plan.outputs.tv_version }}-TV.apk.sha256"
       - uses: actions/upload-artifact@v4
-        if: needs.plan.outputs.publish == 'true'
+        if: needs.plan.outputs.tv_publish == 'true'
         with:
           name: tvlab-tv-apk
           path: |
             tvplayer/TVLab-TV.apk
-            tvplayer/TVLab-TV.apk.sha256
+            tvplayer/TVLab-tv-v${{ needs.plan.outputs.tv_version }}-TV.apk.sha256
           if-no-files-found: error
           retention-days: 7
 
   # Only writes share this lock. A promotion can never fall through to building.
-  publish:
-    needs: [plan, build-fnos, build-tv]
-    if: needs.plan.outputs.publish == 'true' && github.ref == 'refs/heads/dev'
+  publish-fnos:
+    needs: [plan, build-fnos]
+    if: needs.plan.outputs.fnos_publish == 'true' && github.ref == 'refs/heads/dev'
     permissions:
       contents: write
     concurrency:
@@ -182,18 +190,14 @@ jobs:
         with:
           name: tvlab-fnos-fpk
           path: release-assets
-      - uses: actions/download-artifact@v4
-        with:
-          name: tvlab-tv-apk
-          path: release-assets
-      - name: Publish dev pre-release
+      - name: Publish fnOS dev pre-release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node .github/release.mjs publish
+        run: node .github/release.mjs publish fnos
 
-  promote:
-    needs: plan
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+  publish-tv:
+    needs: [plan, build-tv]
+    if: needs.plan.outputs.tv_publish == 'true' && github.ref == 'refs/heads/dev'
     permissions:
       contents: write
     concurrency:
@@ -207,7 +211,38 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Promote verified pre-release without rebuilding or moving its tag
+      - uses: actions/download-artifact@v4
+        with:
+          name: tvlab-tv-apk
+          path: release-assets
+      - name: Publish TV dev pre-release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node .github/release.mjs promote
+        run: node .github/release.mjs publish tv
+
+  promote:
+    needs: plan
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && (needs.plan.outputs.fnos_promote == 'true' || needs.plan.outputs.tv_promote == 'true')
+    permissions:
+      contents: write
+    concurrency:
+      group: tvlab-release-writer
+      cancel-in-progress: false
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Promote verified fnOS pre-release and prune old v* releases
+        if: needs.plan.outputs.fnos_promote == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/release.mjs promote fnos
+      - name: Promote verified TV pre-release and prune old tv-v* releases
+        if: needs.plan.outputs.tv_promote == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/release.mjs promote tv
