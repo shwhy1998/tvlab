@@ -15,7 +15,7 @@ export const TRACKS = {
     tagRegex: /^v\d+\.\d+\.\d+$/,
     latest: true,
     title: v => 'TVLab v' + v,
-    files: v => [[`TVLab-${v}-fnOS.fpk`, `TVLab-v${v}-fnOS.fpk.sha256`]],
+    files: v => [[`TVLab-${v}-fnOS.fpk`, `TVLab-${v}-fnOS.fpk.sha256`]],
     diffPaths: [
       'VERSION', 'go.mod', 'go.sum', 'assets.go', 'cmd', 'internal', 'public',
       'logo', 'fnos', '.gitattributes', '.github', ':(exclude)fnos/README.md'
@@ -29,7 +29,7 @@ export const TRACKS = {
     tagRegex: /^tv-v\d+\.\d+\.\d+$/,
     latest: false,
     title: v => 'TVLab TV v' + v,
-    files: v => [['TVLab-TV.apk', `TVLab-tv-v${v}-TV.apk.sha256`]],
+    files: v => [[`TVLab-${v}-TV.apk`, `TVLab-${v}-TV.apk.sha256`]],
     diffPaths: ['tvplayer', '.gitattributes', '.github'],
     stampPrefix: 'tvlab-tv-build'
   }

@@ -149,7 +149,7 @@ for (const [name, options] of Object.entries({
   'API failure': { offline: true },
   'source diff': { changed: true },
   'missing assets': { release: { assets: [] } },
-  'extra assets': { release: { assets: ['TVLab-1.2.3-fnOS.fpk', 'TVLab-v1.2.3-fnOS.fpk.sha256', 'TVLab-TV.apk'] } },
+  'extra assets': { release: { assets: ['TVLab-1.2.3-fnOS.fpk', 'TVLab-1.2.3-fnOS.fpk.sha256', 'TVLab-TV.apk'] } },
   'bad checksum': { corrupt: true },
   'mixed builds': { release: { body: 'different' } },
   draft: { release: { draft: true } },
@@ -204,7 +204,7 @@ test('dev publish creates, verifies reruns, updates with lease and deletes stale
   assert.deepEqual(rerun.writes, [])
 
   const migrated = fixture(t, 'dev', 'fnos', {
-    release: { assets: ['TVLab-1.2.3-fnOS.fpk', 'TVLab-v1.2.3-fnOS.fpk.sha256', 'TVLab-TV.apk', 'TVLab-v1.2.3-TV.apk.sha256'] }
+    release: { assets: ['TVLab-1.2.3-fnOS.fpk', 'TVLab-1.2.3-fnOS.fpk.sha256', 'TVLab-TV.apk', 'TVLab-v1.2.3-TV.apk.sha256'] }
   })
   migrated.call('publish')
   const deletedAssets = migrated.writes.filter(w => w[0] === 'gh release' && w[1] === 'delete-asset').map(w => w[3])

@@ -151,21 +151,22 @@ jobs:
         run: |
           signer="$ANDROID_HOME/build-tools/36.0.0/apksigner"
           unsigned="app/build/outputs/apk/release/app-release-unsigned.apk"
+          apk_name="TVLab-${{ needs.plan.outputs.tv_version }}-TV.apk"
           : "${APK_KEYSTORE:?Missing fixed APK signing key}" "${APK_KEYSTORE_PASSWORD:?Missing APK signing password}"
           key="$RUNNER_TEMP/tvlab-tv.p12"
           trap 'rm -f "$key"' EXIT
           printf '%s' "$APK_KEYSTORE" | base64 --decode > "$key"
           "$signer" sign --ks "$key" --ks-type PKCS12 --ks-key-alias tvlab-tv \
-            --ks-pass env:APK_KEYSTORE_PASSWORD --out TVLab-TV.apk "$unsigned"
-          "$signer" verify --print-certs TVLab-TV.apk
-          sha256sum TVLab-TV.apk > "TVLab-tv-v${{ needs.plan.outputs.tv_version }}-TV.apk.sha256"
+            --ks-pass env:APK_KEYSTORE_PASSWORD --out "$apk_name" "$unsigned"
+          "$signer" verify --print-certs "$apk_name"
+          sha256sum "$apk_name" > "${apk_name}.sha256"
       - uses: actions/upload-artifact@v4
         if: needs.plan.outputs.tv_publish == 'true'
         with:
           name: tvlab-tv-apk
           path: |
-            tvplayer/TVLab-TV.apk
-            tvplayer/TVLab-tv-v${{ needs.plan.outputs.tv_version }}-TV.apk.sha256
+            tvplayer/TVLab-${{ needs.plan.outputs.tv_version }}-TV.apk
+            tvplayer/TVLab-${{ needs.plan.outputs.tv_version }}-TV.apk.sha256
           if-no-files-found: error
           retention-days: 7
 
