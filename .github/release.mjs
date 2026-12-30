@@ -106,12 +106,19 @@ export function main(mode, trackArg, exec = run, env = process.env, base = '.') 
   const promote = ref === 'refs/heads/main' && event !== 'pull_request'
 
   function listReleases() {
-    const json = gh('api', '--paginate', '--slurp', `repos/${repo}/releases?per_page=100`,
-      '--jq', '[.[][] | {id, tag_name, draft, prerelease, body, assets: [.assets[].name]}]')
+    const json = gh('api', '--paginate', '--slurp', `repos/${repo}/releases?per_page=100`)
     if (!json) return []
     const parsed = JSON.parse(json)
     if (!Array.isArray(parsed)) throw Error('Unexpected releases response')
-    return parsed
+    // --slurp wraps each page array inside an outer array.
+    return parsed.flat().map(rel => ({
+      id: rel.id,
+      tag_name: rel.tag_name,
+      draft: Boolean(rel.draft),
+      prerelease: Boolean(rel.prerelease),
+      body: rel.body || '',
+      assets: Array.isArray(rel.assets) ? rel.assets.map(a => typeof a === 'string' ? a : a.name) : []
+    }))
   }
 
   function hasBaseCommit() {
