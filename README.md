@@ -36,7 +36,7 @@
    - 在 **设置 → 基础与网络** 填写 `rtp2httpd` 网关地址（如 `http://192.168.1.1:5140`）与默认 FCC，点击「测试连通性」；
    - 在 **设置 → EPG 节目单** 添加 XMLTV 来源并刷新；
    - 在 **频道** 页批量导入 M3U/TXT 或恢复 JSON 备份，并用「一键匹配」补全内置台标与 EPG。
-3. **绑定电视**：在 **设备** 页用「ADB 首次装机」或 U 盘安装 [Releases](https://github.com/shwhy1998/tvlab/releases) 中的 `TVLab-TV.apk`；打开电视端自动发现服务，输入网页上的 6 位配对码即可开看。
+3. **绑定电视**：在 **设备** 页用「ADB 首次装机」或 U 盘安装 [Releases](https://github.com/shwhy1998/tvlab/releases) 中的 `TVLab-*-TV.apk`；打开电视端自动发现服务，输入网页上的 6 位配对码即可开看。
 
 ## 局域网开放路径（默认端口 `8787`）
 

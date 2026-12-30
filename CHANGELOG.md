@@ -1,5 +1,22 @@
 # Changelog
 
+## v1.0.5 (2026-12-30)
+
+### 修改
+- **双轨独立发版与自动留新**：拆分为飞牛管理台（`VERSION` → `vX.Y.Z`，`Latest`，仅 `.fpk`）与电视端（`tvplayer/VERSION` → `tv-vX.Y.Z`，仅 `.apk`）双轨独立构建/预发布/转正，每轨转正后自动清理同轨旧 Release 与 tag，仅保留最新 1 个正式版。
+- **文档**：修正 `fnos/README.md` 失效工作流链接。
+
+### 修复
+- **TVLab Server 管理台**：上传托管 APK 时直接解析包内 `AndroidManifest.xml` 的 `android:versionName`，修复上传不带版本号文件名（如 `TVLab-TV.apk`）时误回退为管理台自身版本导致电视端不触发 OTA 的问题。
+
+## tv-v1.0.5 (2026-12-30)
+
+### 修复
+- **TVLab TV 客户端**：修复手动同步时 `/tv/epg.json` 请求失败仍误提示「频道与 EPG 已同步」的问题，改为明确提示「频道已同步，节目单同步失败」。
+
+### 修改
+- **独立版本与开发环境**：电视端拆分独立版本号文件 `tvplayer/VERSION` 与 `tv-vX.Y.Z` 发布轨（仅保留最新 1 个正式版）；本地 Android 构建辅助脚本将缓存路径统一收敛至 `%LOCALAPPDATA%`。
+
 ## v1.0.4 (2026-12-26)
 
 ### 修改

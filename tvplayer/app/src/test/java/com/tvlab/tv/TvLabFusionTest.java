@@ -221,4 +221,64 @@ public class TvLabFusionTest {
             }
         }
     }
+
+    @Test
+    public void epgFetchFailureReportsPartialSyncToast() throws Exception {
+        assertEquals("频道与 EPG 已同步", ServerSync.syncToast(false, false));
+        assertEquals("频道已同步，节目单同步失败", ServerSync.syncToast(false, true));
+        assertEquals("同步失败，请检查网络", ServerSync.syncToast(true, false));
+        assertEquals("同步失败，请检查网络", ServerSync.syncToast(true, true));
+
+        try (java.net.ServerSocket server = new java.net.ServerSocket(0, 4, java.net.InetAddress.getLoopbackAddress())) {
+            int port = server.getLocalPort();
+            String base = "http://127.0.0.1:" + port;
+            byte[] bootBody = ("{"
+                + "\"origin\":\"" + base + "\","
+                + "\"revision\":\"rev-epg-err\","
+                + "\"epgJsonUrl\":\"" + base + "/tv/epg.json\","
+                + "\"channels\":[{\"id\":\"ch1\",\"name\":\"CCTV-1\",\"group\":\"央视\","
+                + "\"lines\":[{\"label\":\"HD\",\"protocol\":\"http\",\"url\":\"" + base + "/stream\"}]}]"
+                + "}").getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            byte[] epgBody = "{\"error\":\"epg failed\"}".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+
+            java.util.concurrent.FutureTask<Void> serve = new java.util.concurrent.FutureTask<>(() -> {
+                for (int i = 0; i < 2; i++) {
+                    try (java.net.Socket client = server.accept()) {
+                        client.setSoTimeout(3000);
+                        java.io.BufferedReader reader = new java.io.BufferedReader(
+                            new java.io.InputStreamReader(client.getInputStream(), java.nio.charset.StandardCharsets.US_ASCII));
+                        String requestLine = reader.readLine();
+                        for (String line; (line = reader.readLine()) != null && !line.isEmpty();) {
+                            // Consume headers.
+                        }
+                        boolean isEpg = requestLine != null && requestLine.contains("/tv/epg.json");
+                        String status = isEpg ? "500 Internal Server Error" : "200 OK";
+                        byte[] body = isEpg ? epgBody : bootBody;
+                        java.io.OutputStream out = client.getOutputStream();
+                        out.write(("HTTP/1.1 " + status + "\r\nContent-Type: application/json\r\nContent-Length: "
+                            + body.length + "\r\nConnection: close\r\n\r\n").getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+                        out.write(body);
+                    }
+                }
+                return null;
+            });
+            Thread worker = new Thread(serve, "epg-500-fixture");
+            worker.setDaemon(true);
+            worker.start();
+
+            TvLabClient.BootstrapResult boot = TvLabClient.fetchBootstrap(base, "client-epg-test");
+            assertEquals(1, boot.playlist.channels.size());
+            java.io.IOException err = assertThrows(java.io.IOException.class,
+                () -> TvLabClient.fetchEpgJson(boot.epgJsonUrl));
+            assertTrue("Expected HTTP 500 error, got: " + err.getMessage(),
+                err.getMessage() != null && err.getMessage().contains("500"));
+            serve.get(5, java.util.concurrent.TimeUnit.SECONDS);
+        }
+
+        java.io.File mainSrc = new java.io.File("src/main/java/com/tvlab/tv/MainActivity.java");
+        assertTrue("MainActivity.java should exist", mainSrc.isFile());
+        String code = new String(java.nio.file.Files.readAllBytes(mainSrc.toPath()), java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue("MainActivity must mark epgFailed = true on EPG error", code.contains("epgFailed = true"));
+        assertTrue("MainActivity must use ServerSync.syncToast", code.contains("ServerSync.syncToast"));
+    }
 }

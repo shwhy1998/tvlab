@@ -45,4 +45,10 @@ final class ServerSync {
         loading = false;
         return epgPending;
     }
+
+    static String syncToast(boolean channelsFailed, boolean epgFailed) {
+        if (channelsFailed) return "同步失败，请检查网络";
+        if (epgFailed) return "频道已同步，节目单同步失败";
+        return "频道与 EPG 已同步";
+    }
 }

@@ -501,6 +501,7 @@ public final class MainActivity extends Activity {
                 publishCatalogue(id, latest);
             }
             boolean failed = false;
+            boolean epgFailed = false;
             String epgJsonEndpoint = base + "/tv/epg.json";
             try {
                 if (fetchChannels || latest == null) {
@@ -538,6 +539,7 @@ public final class MainActivity extends Activity {
                             saveServerCache(id, cacheKey, latest);
                         }
                     } catch (Exception epgErr) {
+                        epgFailed = true;
                         Log.w("TVLabSync", "EPG JSON fetch failed", epgErr);
                     }
                 }
@@ -547,6 +549,7 @@ public final class MainActivity extends Activity {
             }
 
             final boolean isFailed = failed;
+            final boolean isEpgFailed = epgFailed;
             handler.post(() -> {
                 if (isDestroyed() || !sync.current(id)) return;
                 lastRefreshFinished = SystemClock.elapsedRealtime();
@@ -558,7 +561,7 @@ public final class MainActivity extends Activity {
                 }
                 if (reportRefresh) {
                     reportRefresh = false;
-                    Toast.makeText(this, isFailed ? "同步失败，请检查网络" : "频道与 EPG 已同步", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, ServerSync.syncToast(isFailed, isEpgFailed), Toast.LENGTH_SHORT).show();
                 }
                 boolean refreshEpg = sync.finish(id);
                 if (isFailed) scheduleHeartbeat(HEARTBEAT_INTERVAL_MS);

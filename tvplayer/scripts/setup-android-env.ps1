@@ -1,7 +1,17 @@
+# Lightweight CLI-only Android build setup for TVLab (no Android Studio, no emulator/system-images).
+# Installs portable JDK 17 + cmdline-tools + platform-tools + platforms;android-36 + build-tools;36.0.0.
+# All toolchains and caches are kept strictly under %LOCALAPPDATA% (no files in %USERPROFILE% root).
 $ErrorActionPreference = "Stop"
 
 $androidBase = Join-Path $env:LOCALAPPDATA "Android"
-New-Item -ItemType Directory -Force -Path $androidBase | Out-Null
+$androidUserHome = Join-Path $androidBase ".android"
+$gradleHome = Join-Path $env:LOCALAPPDATA "gradle"
+New-Item -ItemType Directory -Force -Path $androidBase, $androidUserHome, $gradleHome | Out-Null
+
+$env:ANDROID_USER_HOME = $androidUserHome
+[Environment]::SetEnvironmentVariable("ANDROID_USER_HOME", $androidUserHome, "User")
+$env:GRADLE_USER_HOME = $gradleHome
+[Environment]::SetEnvironmentVariable("GRADLE_USER_HOME", $gradleHome, "User")
 
 Write-Host "[1/4] Checking / downloading portable JDK 17 (no admin needed)..." -ForegroundColor Cyan
 $javaHome = $env:JAVA_HOME
@@ -117,4 +127,8 @@ $escapedSdk = $sdkRoot.Replace("\", "\\").Replace(":", "\:")
 [System.IO.File]::WriteAllText((Join-Path $tvDir "local.properties"), "sdk.dir=$escapedSdk`n", [System.Text.Encoding]::ASCII)
 
 Write-Host "Done! Local Android build environment is ready." -ForegroundColor Green
+Write-Host "  JAVA_HOME         = $javaHome" -ForegroundColor Gray
+Write-Host "  ANDROID_HOME      = $sdkRoot" -ForegroundColor Gray
+Write-Host "  ANDROID_USER_HOME = $androidUserHome" -ForegroundColor Gray
+Write-Host "  GRADLE_USER_HOME  = $gradleHome" -ForegroundColor Gray
 Write-Host "Next: powershell -ExecutionPolicy Bypass -File .\tvplayer\scripts\build-and-push.ps1" -ForegroundColor Yellow
