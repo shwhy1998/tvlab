@@ -42,10 +42,13 @@
 
 | 路径 | 用途 |
 | --- | --- |
-| `/playlist.m3u`、`/playlist.raw.m3u` | 第三方播放器订阅（前者已拼装网关可直接播放，后者为原始组播地址） |
+| `/playlist.m3u` | 第三方播放器订阅（已拼装网关地址，多线路拆为独立条目，适配 APTV / TiviMate / Kodi 等） |
+| `/playlist.raw.m3u` | `rtp2httpd` 外部 M3U 订阅（保留原始 `rtp://`/`udp://`、FCC 参数与多线路 `$标签` 聚合，带 EPG 与台标） |
 | `/epg.xml`、`/logos/<id>` | 精简 XMLTV 节目单与频道台标（支持 ETag / Gzip） |
 | `/tv/pair`、`/tv/bootstrap`、`/tv/epg.json`、`/tv/events`、`/tv/heartbeat` | TVLab TV 配对、频道策略下发、今日节目单、SSE 实时推送与在线心跳 |
 | `/tv/version`、`/tv/app.apk` | TVLab TV 版本检测与内网 OTA 安装包下载 |
+
+> **接入 `rtp2httpd` 内置网页播放器（`/player`）**：在 `rtp2httpd` 的 `external-m3u`（或 LuCI「播放器与 M3U → 外部 M3U」）中填写 `http://<TVLab 地址>:8787/playlist.raw.m3u`（需确保 `rtp2httpd` 所在设备装有 `curl`/`uclient-fetch`/`wget` 且可访问 `8787` 端口），重载后访问 `http://<rtp2httpd 地址>/player` 即可直接使用多线路 `$标签` 切换、台标与 EPG。注：TVLab 当前不维护 `catchup-source` 时移回看字段，导出列表仅含直播与 EPG。
 
 ## 本地开发与构建
 
